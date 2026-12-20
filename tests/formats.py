@@ -411,6 +411,22 @@ class TestWikiFormat(tests.TestCase, TestFormatMixin):
 	def setUp(self):
 		self.format = get_format('wiki')
 
+	def testIndentedTableRoundTrip(self):
+		for separator in ('', '\t\t|:---|---:|\n'):
+			with self.subTest(separator=separator):
+				source = '\t\t| H1 | H2 |\n' + separator + '\t\t| A | B |\nAfter\n'
+				parser = self.format.Parser()
+				tree = parser.parse(source)
+				xml = tree.tostring()
+				self.assertIn('indent="2"', xml)
+				self.assertIn('<th>H1</th>', xml)
+				self.assertIn('<td>B</td>', xml)
+				dumped = ''.join(self.format.Dumper().dump(tree))
+				lines = dumped.splitlines()
+				self.assertTrue(all(line.startswith('\t\t|') for line in lines[:-1]), dumped)
+				self.assertEqual(lines[-1], 'After')
+				self.assertEqual(parser.parse(dumped).tostring(), xml)
+
 	def testParseHeaderLines(self):
 		from zim.formats.wiki import dump_header_lines, parse_header_lines
 

@@ -187,11 +187,11 @@ class WikiParser(object):
 			),
 			# standard table format
 			Rule(TABLE, r'''
-				^(\|.*\|) \s*? \n								# starting and ending with |
-				^( (?:\| [ \|\-:]+ \| \s*? \n)? )				# column align
-				( (?:^\|.*\| \s*? \n)+ )							# multi-lines: starting and ending with |
+				^(?P<table_indent>\t*) (\|.*\|) \s*? \n								# starting and ending with |
+				^( (?:(?P=table_indent) \| [ \|\-:]+ \| \s*? \n)? )				# column align
+				( (?:^(?P=table_indent) \|.*\| \s*? \n)+ )							# multi-lines: starting and ending with |
 				''',
-				process=self.parse_table
+				process=self.parse_wiki_table
 			),
 			# line format
 			Rule(LINE, r'(?<=\n)-{5,}\n', process=self.parse_line) # \n----\n
@@ -288,7 +288,10 @@ class WikiParser(object):
 			values.append(default)
 		return ','.join(values)
 
-	def parse_table(self, builder, headerline, alignstyle, body):
+	def parse_wiki_table(self, builder, indent, headerline, alignstyle, body):
+		return self.parse_table(builder, headerline, alignstyle, body, indent=indent)
+
+	def parse_table(self, builder, headerline, alignstyle, body, indent=''):
 		headerrow = split_escaped_string(headerline.strip().strip('|'), '|')
 		rows = [
 				split_escaped_string(line.strip().strip('|'), '|')
@@ -329,6 +332,8 @@ class WikiParser(object):
 			wraps.append(0)
 
 		attrib = {'aligns': ','.join(aligns), 'wraps': ','.join(map(str, wraps))}
+		if indent:
+			attrib['indent'] = len(indent)
 		builder.start(TABLE, attrib)
 
 		builder.start(HEADROW)
@@ -750,7 +755,7 @@ class Dumper(TextDumper):
 		] + [
 			TableParser.rowline(row, maxwidths, aligns) + '\n' for row in rows[1:]
 		]
-		return lines
+		return self.dump_indent(tag, attrib, lines)
 
 	def dump_td(self, tag, attrib, strings):
 		text = ''.join(strings) if strings else ''
