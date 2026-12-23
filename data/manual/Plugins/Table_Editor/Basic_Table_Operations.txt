@@ -3,6 +3,8 @@ Wiki-Format: zim 0.4
 
 ====== Basic Table Operations ======
 
+Before using the table commands below, open **Edit -> Preferences**, select the **Plugins** tab, and enable **Table Editor**. See the [[Plugins:Table Editor|Table Editor]] page for plugin options.
+
 ===== Insertion of a table =====
 
 ==== Insert directly within textarea ====
